@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PulseMetrics Interactive Analytics Dashboard — Responsive, accessible, and performance-optimized web application displaying dynamic JSON data.">
+  <title>PulseMetrics — Interactive Analytics Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div id="liveAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="top-header" role="banner">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/>
+            <path d="M18 9l-5 5-4-4-3 3"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">PulseMetrics</h1>
+          <p class="brand-subtitle" id="datasetPeriod">SaaS Operations Dashboard</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="themeToggle" class="btn btn-secondary" aria-pressed="false" aria-label="Switch to dark theme">
+          <span class="theme-icon" aria-hidden="true">🌙</span>
+          <span class="btn-label">Dark Mode</span>
+        </button>
+        <button type="button" id="exportCsvBtn" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Export CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content" tabindex="-1">
+    <!-- Filter & Search Controls -->
+    <section class="controls-panel card" aria-labelledby="filtersHeading">
+      <h2 id="filtersHeading" class="sr-only">Filter and search transactions</h2>
+      <form id="filterForm" class="filters-grid" onsubmit="return false;">
+        <div class="control-group control-search">
+          <label for="searchInput" class="control-label">Search</label>
+          <input
+            type="search"
+            id="searchInput"
+            class="control-input"
+            placeholder="Order ID, customer, or plan..."
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="control-group">
+          <label for="categoryFilter" class="control-label">Category</label>
+          <select id="categoryFilter" class="control-input">
+            <option value="all">All Categories</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="regionFilter" class="control-label">Region</label>
+          <select id="regionFilter" class="control-input">
+            <option value="all">All Regions</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="statusFilter" class="control-label">Status</label>
+          <select id="statusFilter" class="control-input">
+            <option value="all">All Statuses</option>
+          </select>
+        </div>
+
+        <div class="control-actions">
+          <button type="button" id="resetFiltersBtn" class="btn btn-ghost">Reset Filters</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Status Banner for Loading / Errors -->
+    <div id="statusBanner" class="status-banner" role="status" hidden></div>
+
+    <!-- KPI Summary Cards -->
+    <section class="kpi-section" aria-labelledby="kpiHeading">
+      <h2 id="kpiHeading" class="sr-only">Key Performance Indicators</h2>
+      <div class="kpi-grid">
+        <article class="card kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Filtered Revenue</span>
+            <span class="kpi-badge kpi-badge-up" aria-hidden="true">+12.4%</span>
+          </div>
+          <p class="kpi-value" id="kpiRevenue">$0.00</p>
+          <p class="kpi-meta" id="kpiRevenueMeta">Across matching orders</p>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Matching Orders</span>
+            <span class="kpi-badge kpi-badge-up" aria-hidden="true">+8.1%</span>
+          </div>
+          <p class="kpi-value" id="kpiOrders">0</p>
+          <p class="kpi-meta" id="kpiOrdersMeta">Out of 0 total records</p>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Avg. Order Value</span>
+            <span class="kpi-badge kpi-badge-neutral" aria-hidden="true">AOV</span>
+          </div>
+          <p class="kpi-value" id="kpiAov">$0.00</p>
+          <p class="kpi-meta">Mean transaction value</p>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Conversion Rate</span>
+            <span class="kpi-badge kpi-badge-up" id="kpiConvDelta">+0.42%</span>
+          </div>
+          <p class="kpi-value" id="kpiConversion">0.00%</p>
+          <p class="kpi-meta">Site-wide H2 benchmark</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section class="charts-grid" aria-labelledby="chartsHeading">
+      <h2 id="chartsHeading" class="sr-only">Analytics Charts</h2>
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Monthly Performance</h3>
+            <p class="card-subtitle">6-month operational trend (H2 2026)</p>
+          </div>
+          <div class="segmented-control" role="group" aria-label="Chart metric selector">
+            <button type="button" class="seg-btn active" data-metric="revenue" aria-pressed="true">Revenue</button>
+            <button type="button" class="seg-btn" data-metric="orders" aria-pressed="false">Orders</button>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <svg id="trendChart" class="trend-svg" viewBox="0 0 600 240" role="img" aria-labelledby="trendChartTitle trendChartDesc">
+            <title id="trendChartTitle">Monthly Performance Bar Chart</title>
+            <desc id="trendChartDesc">Displays monthly revenue or order volume from July to December 2026.</desc>
+          </svg>
+          <div id="chartTooltip" class="chart-tooltip" hidden></div>
+        </div>
+      </article>
+
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Revenue by Category</h3>
+            <p class="card-subtitle">Share of currently filtered revenue</p>
+          </div>
+        </div>
+        <div id="categoryBreakdown" class="category-list" role="region" aria-label="Revenue breakdown by product category">
+          <!-- Populated dynamically -->
+        </div>
+      </article>
+    </section>
+
+    <!-- Transactions Data Table -->
+    <section class="card table-section" aria-labelledby="tableHeading">
+      <div class="card-header table-header">
+        <div>
+          <h2 id="tableHeading" class="card-title">Transactions</h2>
+          <p class="card-subtitle" id="tableCountSummary">Loading records...</p>
+        </div>
+        <p class="table-hint">Select any row to inspect full order details.</p>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table" id="transactionsTable">
+          <caption class="sr-only">Customer transactions with sortable columns</caption>
+          <thead>
+            <tr>
+              <th scope="col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="id">
+                  Order ID <span class="sort-indicator" aria-hidden="true">↕</span>
+                </button>
+              </th>
+              <th scope="col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="customer">
+                  Customer <span class="sort-indicator" aria-hidden="true">↕</span>
+                </button>
+              </th>
+              <th scope="col">Category</th>
+              <th scope="col">Region</th>
+              <th scope="col" aria-sort="descending">
+                <button type="button" class="sort-btn" data-sort="date">
+                  Date <span class="sort-indicator" aria-hidden="true">↓</span>
+                </button>
+              </th>
+              <th scope="col" aria-sort="none" class="num-col">
+                <button type="button" class="sort-btn" data-sort="amount">
+                  Amount <span class="sort-indicator" aria-hidden="true">↕</span>
+                </button>
+              </th>
+              <th scope="col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="status">
+                  Status <span class="sort-indicator" aria-hidden="true">↕</span>
+                </button>
+              </th>
+              <th scope="col" class="action-col">Details</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty-state" hidden>
+        <p>No transactions match your current filters.</p>
+        <button type="button" id="emptyResetBtn" class="btn btn-secondary">Clear all filters</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Order Detail Slide-Over Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+  <aside
+    id="detailDrawer"
+    class="detail-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawerTitle"
+    hidden
+  >
+    <div class="drawer-header">
+      <h2 id="drawerTitle" class="drawer-title">Order Details</h2>
+      <button type="button" id="closeDrawerBtn" class="btn btn-ghost btn-icon" aria-label="Close order details">
+        ✕
+      </button>
+    </div>
+    <div id="drawerContent" class="drawer-body">
+      <!-- Populated dynamically -->
+    </div>
+  </aside>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container footer-inner">
+      <p>PulseMetrics Interactive Dashboard &middot; Built with semantic HTML5, CSS Grid, &amp; Vanilla JS</p>
+      <p>WCAG 2.1 AA Accessible &middot; Zero External Dependencies</p>
+    </div>
+  </footer>
+</body>
+</html>
